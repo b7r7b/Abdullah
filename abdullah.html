@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <title>نموذج تقييم أداء المعلم</title>
+  <style>
+    body {
+      font-family: 'Arial', sans-serif;
+      direction: rtl;
+      background-color: #e6f4f1;
+      margin: 0;
+      padding: 0;
+    }
+
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 10px 20px;
+      background-color: #ffffff;
+      border-bottom: 2px solid #007b8f;
+      position: relative;
+      gap: 10px;
+      min-height: 60px;
+    }
+
+    .top-text {
+      position: absolute;
+      right: 30px;
+      text-align: right;
+      color: #007b8f;
+      font-weight: bold;
+      font-size: 18px;
+      line-height: 1.4;
+    }
+
+    .top-logo img {
+      height: 150px;
+    }
+
+    .left-text {
+      position: absolute;
+      left: 30px;
+      text-align: left;
+      color: #007b8f;
+      font-weight: bold;
+      font-size: 18px;
+      line-height: 1.4;
+    }
+
+    header {
+      background-color: #007b8f;
+      color: white;
+      padding: 20px;
+      text-align: center;
+      font-size: 22px;
+      font-weight: bold;
+    }
+
+    .container {
+      padding: 20px;
+    }
+
+    .item-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 30px;
+    }
+
+    .item {
+      flex: 1 1 30%;
+      background-color: #e0f0ff;
+      padding: 12px;
+      cursor: pointer;
+      border-radius: 6px;
+      transition: 0.3s;
+      text-align: center;
+      font-weight: bold;
+      border: 1px solid #007b8f;
+    }
+
+    .item:hover {
+      background-color: #cce8f5;
+    }
+
+    .content-box {
+      border-top: 3px solid #007b8f;
+      padding-top: 20px;
+    }
+
+    .file-viewer {
+      margin-bottom: 30px;
+    }
+
+    iframe, img {
+      width: 100%;
+      height: 400px;
+      border: 2px solid #ccc;
+      border-radius: 6px;
+      margin-top: 10px;
+    }
+
+    .file-header {
+      font-weight: bold;
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      color: #007b8f;
+    }
+
+    .icon-buttons {
+      display: flex;
+      gap: 8px;
+    }
+
+    .icon-button {
+      background-color: #007b8f;
+      color: white;
+      border: none;
+      border-radius: 50%;
+      width: 35px;
+      height: 35px;
+      font-size: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: 0.3s;
+    }
+
+    .icon-button:hover {
+      background-color: #005f73;
+    }
+
+    .controls {
+      margin-top: 20px;
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      background-color: #007b8f;
+      color: white;
+      border: none;
+      padding: 10px 18px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 16px;
+      font-weight: bold;
+    }
+
+    .btn:hover {
+      background-color: #005f73;
+    }
+
+    textarea {
+      width: 100%;
+      height: 80px;
+      margin-top: 10px;
+      padding: 10px;
+      border-radius: 4px;
+      border: 1px solid #ccc;
+      font-weight: bold;
+    }
+
+    input[type="file"] {
+      margin-top: 10px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ✅ الشريط العلوي -->
+  <div class="top-bar">
+    <div class="top-text">
+      <div>المملكة العربية السعودية</div>
+      <div>وزارة التعليم</div>
+      <div>ثانوية الأمير عبدالمجيد الأولى</div>
+    </div>
+    <div class="top-logo">
+      <img src="image.png" alt="شعار وزارة التعليم">
+    </div>
+    <div class="left-text">اسم المعلم: عبدالله علي نوح الشهري</div>
+  </div>
+
+  <!-- ✅ عنوان الصفحة -->
+  <header>
+    نموذج تقييم أداء المعلم
+  </header>
+
+  <div class="container">
+    <div class="item-list" id="itemList"></div>
+
+    <div class="content-box" id="contentBox">
+      <h2 id="sectionTitle">اختر عنصرًا لعرض الملفات</h2>
+      <div id="filesContainer"></div>
+
+      <div class="controls" id="uploadSection" style="display: none;">
+        <label><strong>➕ رفع ملف (PDF أو صورة):</strong></label>
+        <input type="file" accept=".pdf, image/*" onchange="handleUpload(event)">
+      </div>
+
+      <div id="notesSection" style="display:none;">
+        <label for="notes"><strong>ملاحظات:</strong></label>
+        <textarea id="notes"></textarea>
+        <div class="controls">
+          <button class="btn" onclick="saveNotes()">💾 حفظ التغييرات</button>
+          <button class="btn" onclick="printFiles()">📄 عرض الملفات</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const items = [
+      "أداء الواجبات الوظيفية",
+      "التفاعل مع المجتمع المدرسي",
+      "التفاعل مع أولياء الأمور",
+      "التنويع في استراتيجيات التدريس",
+      "تحسين نتائج المتعلمين",
+      "إعداد وتنفيذ خطة التعليم",
+      "توظيف تقنيات ووسائل التعلم",
+      "تهيئة بيئة تعليمية",
+      "الإدارة الصفية",
+      "تحليل نتائج المتعلمين",
+      "تنوع أساليب التقويم"
+    ];
+
+    const filesData = {};
+    let currentKey = null;
+
+    window.onload = () => {
+      const itemList = document.getElementById("itemList");
+      items.forEach((title, index) => {
+        const key = `item${index + 1}`;
+        filesData[key] = { title: title, files: [] };
+
+        const div = document.createElement("div");
+        div.className = "item";
+        div.textContent = title;
+        div.onclick = () => showFiles(key);
+        itemList.appendChild(div);
+      });
+    };
+
+    function showFiles(key) {
+      currentKey = key;
+      const section = filesData[key];
+      const filesContainer = document.getElementById("filesContainer");
+      const sectionTitle = document.getElementById("sectionTitle");
+      const notesSection = document.getElementById("notesSection");
+      const uploadSection = document.getElementById("uploadSection");
+
+      sectionTitle.textContent = section.title;
+      filesContainer.innerHTML = "";
+      notesSection.style.display = "block";
+      uploadSection.style.display = "block";
+
+      section.files.forEach((file, index) => {
+        displayFile(file, index);
+      });
+
+      const savedNotes = localStorage.getItem(`notes_${key}`);
+      document.getElementById("notes").value = savedNotes || "";
+    }
+
+    function handleUpload(event) {
+      const file = event.target.files[0];
+      if (!file || !currentKey) return;
+
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const result = e.target.result;
+        const type = file.type.startsWith("image/") ? "image" :
+                     file.type === "application/pdf" ? "pdf" : null;
+
+        if (!type) {
+          alert("❌ نوع الملف غير مدعوم");
+          return;
+        }
+
+        const fileObj = {
+          label: file.name,
+          type: type,
+          src: result
+        };
+
+        filesData[currentKey].files.push(fileObj);
+        showFiles(currentKey);
+      };
+
+      reader.readAsDataURL(file);
+    }
+
+    function displayFile(file, index) {
+      const filesContainer = document.getElementById("filesContainer");
+      const wrapper = document.createElement("div");
+      wrapper.className = "file-viewer";
+
+      const label = document.createElement("div");
+      label.className = "file-header";
+      label.innerHTML = `
+        <span>${file.label}</span>
+        <div class="icon-buttons">
+          <a class="icon-button" href="${file.src}" download title="تحميل">⬇️</a>
+          <button class="icon-button" onclick="deleteFile(${index})" title="حذف">🗑️</button>
+        </div>
+      `;
+
+      let content;
+      if (file.type === "pdf") {
+        content = document.createElement("iframe");
+        content.src = file.src;
+      } else if (file.type === "image") {
+        content = document.createElement("img");
+        content.src = file.src;
+      }
+
+      wrapper.appendChild(label);
+      wrapper.appendChild(content);
+      filesContainer.appendChild(wrapper);
+    }
+
+    function deleteFile(index) {
+      if (confirm("❌ هل تريد حذف هذا الملف؟")) {
+        filesData[currentKey].files.splice(index, 1);
+        showFiles(currentKey);
+      }
+    }
+
+    function saveNotes() {
+      if (!currentKey) return;
+      const notes = document.getElementById("notes").value;
+      localStorage.setItem(`notes_${currentKey}`, notes);
+      alert("✅ تم حفظ الملاحظات");
+    }
+
+    function printFiles() {
+      if (!currentKey) return;
+
+      const section = filesData[currentKey];
+      if (!section || section.files.length === 0) {
+        alert("❌ لا توجد ملفات لعرضها.");
+        return;
+      }
+
+      const teacherName = "عبدالله علي نوح الشهري";
+
+      const previewWindow = window.open('', '_blank');
+      previewWindow.document.write(`
+        <html>
+          <head>
+            <title>عرض الملفات</title>
+            <style>
+              body {
+                direction: rtl;
+                font-family: Arial;
+                padding: 20px;
+              }
+              .file-box {
+                margin-bottom: 30px;
+              }
+              iframe, img {
+                width: 100%;
+                max-height: 90vh;
+                border: 1px solid #ccc;
+                border-radius: 6px;
+                margin-top: 10px;
+              }
+              h2, h3 {
+                color: #007b8f;
+              }
+            </style>
+          </head>
+          <body>
+            <h3>اسم المعلم: ${teacherName}</h3>
+            <h2>${section.title}</h2>
+      `);
+
+      section.files.forEach(file => {
+        if (file.type === "pdf") {
+          previewWindow.document.write(`
+            <div class="file-box">
+              <div><strong>${file.label}</strong></div>
+              <iframe src="${file.src}" height="600px"></iframe>
+            </div>
+          `);
+        } else if (file.type === "image") {
+          previewWindow.document.write(`
+            <div class="file-box">
+              <div><strong>${file.label}</strong></div>
+              <img src="${file.src}" alt="${file.label}">
+            </div>
+          `);
+        }
+      });
+
+      previewWindow.document.write('</body></html>');
+      previewWindow.document.close();
+      previewWindow.focus();
+    }
+  </script>
+
+</body>
+</html>
