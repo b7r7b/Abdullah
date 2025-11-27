@@ -1,0 +1,1571 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>العنصر العاشر: تحليل نتائج المتعلمين</title><!-- Tailwind CDN -->
+  <script src="https://cdn.tailwindcss.com"></script><!-- Element SDK -->
+  <script src="/_sdk/element_sdk.js"></script><!-- مكتبة قراءة ملفات الاكسل -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script><!-- خط Cairo من Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&amp;display=swap" rel="stylesheet"><!-- خط Tajawal كبديل احتياطي -->
+  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&amp;display=swap" rel="stylesheet">
+  <style>
+    body {
+      box-sizing: border-box;
+    }
+    
+    * {
+      font-family: 'Cairo', 'Tajawal', 'Segoe UI', Tahoma, Arial, sans-serif !important;
+    }
+
+    /* أنماط الطباعة للصفحات A4 */
+    @media print {
+      body {
+        margin: 0;
+        padding: 0;
+      }
+      
+      .print-page {
+        page-break-after: always;
+        width: 210mm;
+        min-height: 297mm;
+        padding: 20mm;
+        margin: 0;
+        background: white;
+        box-sizing: border-box;
+      }
+      
+      .print-page:last-child {
+        page-break-after: auto;
+      }
+      
+      .no-print {
+        display: none !important;
+      }
+      
+      .print-preview-container {
+        padding-top: 0;
+      }
+      
+      @page {
+        size: A4;
+        margin: 0;
+      }
+    }
+
+    /* أنماط العرض على الشاشة */
+    @media screen {
+      .print-page {
+        width: 210mm;
+        min-height: 297mm;
+        padding: 20mm;
+        margin: 20px auto;
+        background: white;
+        box-shadow: 0 0 10px rgba(0,0,0,0.3);
+        box-sizing: border-box;
+      }
+    }
+
+    .certificate-border {
+      border: 3px solid #208CAA;
+      padding: 30px;
+      border-radius: 10px;
+      position: relative;
+      min-height: 250mm;
+    }
+
+    .certificate-inner-border {
+      border: 1px solid #208CAA;
+      padding: 40px;
+      text-align: center;
+    }
+
+    .print-preview-container {
+      background: #f1f5f9;
+      min-height: 100%;
+      padding: 20px;
+    }
+
+  </style>
+  <script>
+    const defaultConfig = {
+      main_title: "تحليل نتائج المتعلمين",
+      main_subtitle: "ارفع ملف الاكسل لتحصل على تحليل شامل للبيانات وانشاء التقارير والشهادات",
+      upload_section_title: "ارفع ملف الاكسل",
+      personal_data_title: "البيانات الشخصية للتقرير",
+      background_color: "#003944",
+      surface_color: "#1673A4",
+      text_color: "#ffffff",
+      primary_color: "#208CAA",
+      secondary_color: "#C99C33",
+      font_family: "Cairo",
+      font_size: 16
+    };
+
+    let cachedElements = {};
+    let excelData = null;
+    let analysisResults = null;
+
+    async function setupElementSdk() {
+      if (!window.elementSdk) return;
+
+      window.elementSdk.init({
+        defaultConfig,
+        onConfigChange: async (config) => {
+          const cfg = Object.assign({}, defaultConfig, config || {});
+          const els = cachedElements;
+
+          const customFont = cfg.font_family || defaultConfig.font_family;
+          const baseFontStack = "'Cairo', 'Tajawal', 'Segoe UI', Tahoma, Arial, sans-serif";
+          const fontStack = `${customFont}, ${baseFontStack}`;
+          const baseSize = cfg.font_size || defaultConfig.font_size;
+
+          if (els.bodyWrapper) {
+            els.bodyWrapper.style.backgroundColor = cfg.background_color;
+            els.bodyWrapper.style.color = cfg.text_color;
+            els.bodyWrapper.style.fontFamily = fontStack;
+            els.bodyWrapper.style.fontSize = baseSize + "px";
+          }
+          if (els.cardPanels) {
+            els.cardPanels.forEach((card) => {
+              card.style.backgroundColor = cfg.surface_color;
+            });
+          }
+
+          if (els.mainTitle) {
+            els.mainTitle.textContent = cfg.main_title || defaultConfig.main_title;
+            els.mainTitle.style.fontFamily = fontStack;
+            els.mainTitle.style.fontSize = (baseSize * 1.75) + "px";
+          }
+          if (els.mainSubtitle) {
+            els.mainSubtitle.textContent = cfg.main_subtitle || defaultConfig.main_subtitle;
+            els.mainSubtitle.style.fontFamily = fontStack;
+            els.mainSubtitle.style.fontSize = (baseSize * 0.95) + "px";
+          }
+          if (els.uploadTitle) {
+            els.uploadTitle.textContent = cfg.upload_section_title || defaultConfig.upload_section_title;
+            els.uploadTitle.style.fontSize = (baseSize * 1.1) + "px";
+          }
+          if (els.personalTitle) {
+            els.personalTitle.textContent = cfg.personal_data_title || defaultConfig.personal_data_title;
+            els.personalTitle.style.fontSize = (baseSize * 1.1) + "px";
+          }
+
+          const primaryButtons = els.primaryButtons || [];
+          primaryButtons.forEach((btn) => {
+            btn.style.backgroundColor = cfg.primary_color;
+            btn.style.borderColor = cfg.primary_color;
+            btn.style.color = "#ffffff";
+          });
+
+          const secondaryButtons = els.secondaryButtons || [];
+          secondaryButtons.forEach((btn) => {
+            btn.style.backgroundColor = "transparent";
+            btn.style.borderColor = cfg.secondary_color;
+            btn.style.color = cfg.secondary_color;
+          });
+
+          if (els.labels) {
+            els.labels.forEach((label) => {
+              label.style.fontSize = (baseSize * 0.8) + "px";
+            });
+          }
+          if (els.sectionHeaders) {
+            els.sectionHeaders.forEach((header) => {
+              header.style.fontSize = (baseSize * 1.1) + "px";
+            });
+          }
+
+          if (els.uploadHint) {
+            els.uploadHint.style.fontSize = (baseSize * 0.9) + "px";
+          }
+        },
+        mapToCapabilities: (config) => {
+          const cfg = Object.assign({}, defaultConfig, config || {});
+          return {
+            recolorables: [
+              {
+                get: () => cfg.background_color,
+                set: (value) => {
+                  cfg.background_color = value;
+                  window.elementSdk.setConfig({ background_color: value });
+                }
+              },
+              {
+                get: () => cfg.surface_color,
+                set: (value) => {
+                  cfg.surface_color = value;
+                  window.elementSdk.setConfig({ surface_color: value });
+                }
+              },
+              {
+                get: () => cfg.text_color,
+                set: (value) => {
+                  cfg.text_color = value;
+                  window.elementSdk.setConfig({ text_color: value });
+                }
+              },
+              {
+                get: () => cfg.primary_color,
+                set: (value) => {
+                  cfg.primary_color = value;
+                  window.elementSdk.setConfig({ primary_color: value });
+                }
+              },
+              {
+                get: () => cfg.secondary_color,
+                set: (value) => {
+                  cfg.secondary_color = value;
+                  window.elementSdk.setConfig({ secondary_color: value });
+                }
+              }
+            ],
+            borderables: [],
+            fontEditable: {
+              get: () => cfg.font_family,
+              set: (value) => {
+                cfg.font_family = value;
+                window.elementSdk.setConfig({ font_family: value });
+              }
+            },
+            fontSizeable: {
+              get: () => cfg.font_size,
+              set: (value) => {
+                cfg.font_size = value;
+                window.elementSdk.setConfig({ font_size: value });
+              }
+            }
+          };
+        },
+        mapToEditPanelValues: (config) => {
+          const cfg = Object.assign({}, defaultConfig, config || {});
+          return new Map([
+            ["main_title", cfg.main_title],
+            ["main_subtitle", cfg.main_subtitle],
+            ["upload_section_title", cfg.upload_section_title],
+            ["personal_data_title", cfg.personal_data_title]
+          ]);
+        }
+      });
+    }
+
+    function analyzeExcelFile(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        
+        reader.onload = function(e) {
+          try {
+            const data = new Uint8Array(e.target.result);
+            const workbook = XLSX.read(data, { type: 'array' });
+            
+            const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+            const jsonData = XLSX.utils.sheet_to_json(firstSheet, { header: 1 });
+            
+            const headers = jsonData[0] || [];
+            const rows = jsonData.slice(1).filter(row => row.length > 0);
+            
+            let nameCol = -1;
+            let gradeCol = -1;
+            
+            headers.forEach((header, idx) => {
+              const h = String(header).toLowerCase();
+              if (h.includes('اسم') || h.includes('name') || h.includes('طالب')) {
+                nameCol = idx;
+              }
+              if (h.includes('درجة') || h.includes('grade') || h.includes('نتيجة') || h.includes('score')) {
+                gradeCol = idx;
+              }
+            });
+            
+            if (nameCol === -1) nameCol = 0;
+            if (gradeCol === -1) gradeCol = 1;
+            
+            const students = rows.map(row => ({
+              name: row[nameCol] || 'غير محدد',
+              grade: parseFloat(row[gradeCol]) || 0
+            })).filter(s => s.name !== 'غير محدد');
+            
+            resolve({ students });
+          } catch (error) {
+            reject(error);
+          }
+        };
+        
+        reader.onerror = reject;
+        reader.readAsArrayBuffer(file);
+      });
+    }
+
+    function createCertificatePage(studentName, subject, grade, teacherName, principalName, schoolName, maxGrade, ministry, eduAdmin) {
+      return `
+        <div class="print-page">
+          <div style="text-align: center; margin-bottom: 30px; padding-bottom: 20px; border-bottom: 2px solid #208CAA;">
+            <p style="font-size: 16px; color: #333; font-weight: bold; margin: 5px 0; font-family: 'Cairo', sans-serif;">المملكة العربية السعودية</p>
+            <p style="font-size: 14px; color: #333; margin: 5px 0; font-family: 'Cairo', sans-serif;">وزارة التعليم</p>
+            <p style="font-size: 14px; color: #333; margin: 5px 0; font-family: 'Cairo', sans-serif;">ادارة التعليم بـ ${eduAdmin || '.................'}</p>
+            <p style="font-size: 14px; color: #208CAA; font-weight: bold; margin: 5px 0; font-family: 'Cairo', sans-serif;">${schoolName || '.................'}</p>
+          </div>
+          <div class="certificate-border">
+            <div class="certificate-inner-border">
+              <div style="text-align: center; margin-bottom: 40px;">
+                <div style="width: 80px; height: 80px; margin: 0 auto 20px; background: linear-gradient(135deg, #208CAA 0%, #1673A4 100%); border-radius: 50%; display: flex; align-items: center; justify-content: center;">
+                  <span style="font-size: 40px;">🏆</span>
+                </div>
+                <h1 style="font-size: 36px; color: #208CAA; font-weight: bold; margin: 0; font-family: 'Cairo', sans-serif;">شهادة تقدير وشكر</h1>
+              </div>
+              
+              <div style="text-align: center; margin: 40px 0;">
+                <p style="font-size: 20px; color: #333; margin-bottom: 30px; font-family: 'Cairo', sans-serif;">تشهد ادارة المدرسة بان الطالب/ة</p>
+                
+                <h2 style="font-size: 32px; color: #208CAA; font-weight: bold; margin: 30px 0; padding: 20px; background: #e6f7fb; border-radius: 10px; font-family: 'Cairo', sans-serif;">${studentName}</h2>
+                
+                <p style="font-size: 20px; color: #333; margin: 30px 0; font-family: 'Cairo', sans-serif;">قد حصل/ت على تقدير <strong style="color: #208CAA;">ممتاز</strong> في مادة</p>
+                <p style="font-size: 24px; color: #1673A4; font-weight: bold; margin: 20px 0; font-family: 'Cairo', sans-serif;">${subject}</p>
+                <p style="font-size: 22px; color: #333; margin: 20px 0; font-family: 'Cairo', sans-serif;">بدرجة <strong style="color: #208CAA; font-size: 28px;">${grade}</strong> من ${maxGrade}</p>
+              </div>
+              
+              <div style="margin-top: 60px; display: flex; justify-content: space-between; padding: 0 40px;">
+                <div style="text-align: center;">
+                  <div style="border-top: 2px solid #333; width: 150px; margin-bottom: 10px;"></div>
+                  <p style="font-size: 16px; color: #333; margin: 0; font-family: 'Cairo', sans-serif;">معلم المادة</p>
+                  <p style="font-size: 18px; color: #208CAA; font-weight: bold; margin: 5px 0; font-family: 'Cairo', sans-serif;">${teacherName}</p>
+                </div>
+                <div style="text-align: center;">
+                  <div style="border-top: 2px solid #333; width: 150px; margin-bottom: 10px;"></div>
+                  <p style="font-size: 16px; color: #333; margin: 0; font-family: 'Cairo', sans-serif;">مدير المدرسة</p>
+                  <p style="font-size: 18px; color: #208CAA; font-weight: bold; margin: 5px 0; font-family: 'Cairo', sans-serif;">${principalName}</p>
+                </div>
+              </div>
+              
+              <div style="text-align: center; margin-top: 40px;">
+                <p style="font-size: 18px; color: #666; font-weight: bold; font-family: 'Cairo', sans-serif;">${schoolName}</p>
+                <p style="font-size: 14px; color: #999; margin-top: 10px; font-family: 'Cairo', sans-serif;">التاريخ: ${new Date().toLocaleDateString('ar-SA')}</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function createRemedialLetterPage(studentName, subject, grade, teacherName, schoolName, ministry, eduAdmin) {
+      return `
+        <div class="print-page">
+          <div style="text-align: center; margin-bottom: 30px; padding-bottom: 20px; border-bottom: 2px solid #208CAA;">
+            <p style="font-size: 16px; color: #333; font-weight: bold; margin: 5px 0; font-family: 'Cairo', sans-serif;">المملكة العربية السعودية</p>
+            <p style="font-size: 14px; color: #333; margin: 5px 0; font-family: 'Cairo', sans-serif;">وزارة التعليم</p>
+            <p style="font-size: 14px; color: #333; margin: 5px 0; font-family: 'Cairo', sans-serif;">ادارة التعليم بـ ${eduAdmin || '.................'}</p>
+            <p style="font-size: 14px; color: #208CAA; font-weight: bold; margin: 5px 0; font-family: 'Cairo', sans-serif;">${schoolName || '.................'}</p>
+          </div>
+          <div style="border: 2px solid #2BADDF; padding: 40px; border-radius: 10px;">
+            <div style="text-align: center; margin-bottom: 30px; padding-bottom: 20px; border-bottom: 2px solid #2BADDF;">
+              <h1 style="font-size: 28px; color: #208CAA; font-weight: bold; margin: 0; font-family: 'Cairo', sans-serif;">خطاب لولي الامر</h1>
+            </div>
+            
+            <div style="margin: 30px 0;">
+              <p style="font-size: 18px; color: #333; margin-bottom: 20px; font-family: 'Cairo', sans-serif;">السلام عليكم ورحمة الله وبركاته،</p>
+              
+              <p style="font-size: 16px; color: #333; line-height: 2; margin: 20px 0; font-family: 'Cairo', sans-serif;">
+                نحيطكم علما بان ابنكم/ابنتكم <strong style="color: #208CAA;">${studentName}</strong> حصل/ت على درجة 
+                <strong style="color: #dc2626; font-size: 20px;">${grade}</strong> في مادة <strong>${subject}</strong>
+                وهي درجة تحتاج الى تحسين.
+              </p>
+              
+              <div style="background: #e6f7fb; padding: 20px; border-radius: 10px; margin: 30px 0; border-right: 4px solid #208CAA;">
+                <h3 style="font-size: 18px; color: #208CAA; margin-bottom: 15px; font-family: 'Cairo', sans-serif;">نوصي بالتالي:</h3>
+                <ul style="font-size: 16px; color: #333; line-height: 2; margin: 0; padding-right: 20px; font-family: 'Cairo', sans-serif;">
+                  <li>المتابعة المستمرة مع المعلم</li>
+                  <li>تخصيص وقت يومي للمراجعة والدراسة</li>
+                  <li>حل التمارين والواجبات الاضافية</li>
+                  <li>الحضور للحصص العلاجية المقررة</li>
+                  <li>التواصل المباشر مع ادارة المدرسة</li>
+                </ul>
+              </div>
+              
+              <p style="font-size: 16px; color: #333; margin-top: 30px; font-family: 'Cairo', sans-serif;">
+                نحن على ثقة بقدرة ابنكم/ابنتكم على التحسن والتفوق باذن الله.
+              </p>
+            </div>
+            
+            <div style="margin-top: 50px;">
+              <p style="font-size: 16px; color: #333; margin: 5px 0; font-family: 'Cairo', sans-serif;">معلم المادة: <strong style="color: #208CAA;">${teacherName}</strong></p>
+              <p style="font-size: 16px; color: #333; margin: 5px 0; font-family: 'Cairo', sans-serif;">التاريخ: ${new Date().toLocaleDateString('ar-SA')}</p>
+              <p style="font-size: 18px; color: #C99C33; margin-top: 30px; font-weight: bold; font-family: 'Cairo', sans-serif;">مع تمنياتنا بالتوفيق والنجاح</p>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function createAbsencePage(studentName, subject, schoolName, ministry, eduAdmin) {
+      return `
+        <div class="print-page">
+          <div style="text-align: center; margin-bottom: 30px; padding-bottom: 20px; border-bottom: 2px solid #208CAA;">
+            <p style="font-size: 16px; color: #333; font-weight: bold; margin: 5px 0; font-family: 'Cairo', sans-serif;">المملكة العربية السعودية</p>
+            <p style="font-size: 14px; color: #333; margin: 5px 0; font-family: 'Cairo', sans-serif;">وزارة التعليم</p>
+            <p style="font-size: 14px; color: #333; margin: 5px 0; font-family: 'Cairo', sans-serif;">ادارة التعليم بـ ${eduAdmin || '.................'}</p>
+            <p style="font-size: 14px; color: #208CAA; font-weight: bold; margin: 5px 0; font-family: 'Cairo', sans-serif;">${schoolName || '.................'}</p>
+          </div>
+          <div style="border: 2px solid #C99C33; padding: 40px; border-radius: 10px;">
+            <div style="text-align: center; margin-bottom: 40px;">
+              <div style="width: 80px; height: 80px; margin: 0 auto 20px; background: linear-gradient(135deg, #C99C33 0%, #b8892e 100%); border-radius: 50%; display: flex; align-items: center; justify-content: center;">
+                <span style="font-size: 40px;">📄</span>
+              </div>
+              <h1 style="font-size: 32px; color: #C99C33; font-weight: bold; margin: 0; font-family: 'Cairo', sans-serif;">افادة عدم اداء اختبار</h1>
+            </div>
+            
+            <div style="background: #fef9ed; padding: 30px; border-radius: 10px; margin: 30px 0; border: 2px dashed #C99C33;">
+              <p style="font-size: 18px; color: #333; line-height: 2; margin: 15px 0; font-family: 'Cairo', sans-serif;">
+                <strong>المدرسة:</strong> <span style="color: #C99C33;">${schoolName}</span>
+              </p>
+              <p style="font-size: 18px; color: #333; line-height: 2; margin: 15px 0; font-family: 'Cairo', sans-serif;">
+                <strong>الطالب/ة:</strong> <span style="color: #C99C33; font-size: 22px;">${studentName}</span>
+              </p>
+              <p style="font-size: 18px; color: #333; line-height: 2; margin: 15px 0; font-family: 'Cairo', sans-serif;">
+                <strong>المادة:</strong> <span style="color: #C99C33;">${subject}</span>
+              </p>
+              <p style="font-size: 18px; color: #333; line-height: 2; margin: 15px 0; font-family: 'Cairo', sans-serif;">
+                <strong>التاريخ:</strong> ${new Date().toLocaleDateString('ar-SA')}
+              </p>
+            </div>
+            
+            <div style="background: #fef2f2; padding: 25px; border-radius: 10px; border-right: 4px solid #dc2626; margin: 30px 0;">
+              <p style="font-size: 20px; color: #dc2626; font-weight: bold; text-align: center; margin: 0; font-family: 'Cairo', sans-serif;">
+                لم يتمكن الطالب/ة من اداء الاختبار
+              </p>
+            </div>
+            
+            <div style="margin-top: 50px; text-align: center;">
+              <p style="font-size: 16px; color: #666; margin: 10px 0; font-family: 'Cairo', sans-serif;">يرجى مراجعة ادارة المدرسة لاتخاذ الاجراءات اللازمة</p>
+            </div>
+            
+            <div style="margin-top: 60px; display: flex; justify-content: space-between;">
+              <div>
+                <div style="border-top: 2px solid #333; width: 150px; margin-bottom: 10px;"></div>
+                <p style="font-size: 14px; color: #666; font-family: 'Cairo', sans-serif;">توقيع المعلم</p>
+              </div>
+              <div>
+                <div style="border-top: 2px solid #333; width: 150px; margin-bottom: 10px;"></div>
+                <p style="font-size: 14px; color: #666; font-family: 'Cairo', sans-serif;">ختم المدرسة</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function createStatisticalReportPage(analysis, formData) {
+      const total = analysis.stats.total || 1;
+      const excellentPercent = (analysis.stats.excellentCount / total) * 100;
+      const veryGoodPercent = (analysis.stats.veryGoodCount / total) * 100;
+      const goodPercent = (analysis.stats.goodCount / total) * 100;
+      const passPercent = (analysis.stats.passCount / total) * 100;
+      const failPercent = (analysis.stats.failCount / total) * 100;
+      const absentPercent = (analysis.stats.absentCount / total) * 100;
+      
+      return `
+        <div class="print-page">
+          <div style="text-align: center; margin-bottom: 20px; padding-bottom: 15px; border-bottom: 2px solid #208CAA;">
+            <p style="font-size: 14px; color: #333; font-weight: bold; margin: 3px 0; font-family: 'Cairo', sans-serif;">المملكة العربية السعودية</p>
+            <p style="font-size: 12px; color: #333; margin: 3px 0; font-family: 'Cairo', sans-serif;">وزارة التعليم</p>
+            <p style="font-size: 12px; color: #333; margin: 3px 0; font-family: 'Cairo', sans-serif;">ادارة التعليم بـ ${formData.eduAdmin || '.................'}</p>
+            <p style="font-size: 12px; color: #208CAA; font-weight: bold; margin: 3px 0; font-family: 'Cairo', sans-serif;">${formData.schoolName || '.................'}</p>
+          </div>
+          <div style="border: 2px solid #208CAA; padding: 15px; border-radius: 10px;">
+            <div style="text-align: center; margin-bottom: 15px; background: linear-gradient(135deg, #208CAA 0%, #1673A4 100%); padding: 12px; border-radius: 8px; color: white;">
+              <h1 style="font-size: 24px; font-weight: bold; margin: 0; font-family: 'Cairo', sans-serif;">التقرير الاحصائي الشامل</h1>
+            </div>
+            
+            <div style="background: #e6f7fb; padding: 12px; border-radius: 8px; margin-bottom: 15px; border-right: 4px solid #208CAA;">
+              <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px;">
+                <p style="font-size: 13px; color: #333; margin: 0; font-family: 'Cairo', sans-serif;"><strong>المدرسة:</strong> ${formData.schoolName}</p>
+                <p style="font-size: 13px; color: #333; margin: 0; font-family: 'Cairo', sans-serif;"><strong>المعلم:</strong> ${formData.teacherName}</p>
+                <p style="font-size: 13px; color: #333; margin: 0; font-family: 'Cairo', sans-serif;"><strong>نوع التحليل:</strong> ${formData.analysisType}</p>
+                <p style="font-size: 13px; color: #333; margin: 0; font-family: 'Cairo', sans-serif;"><strong>الدرجة النهائية:</strong> من ${formData.maxGrade}</p>
+                <p style="font-size: 13px; color: #333; margin: 0; font-family: 'Cairo', sans-serif;"><strong>التاريخ:</strong> ${new Date().toLocaleDateString('ar-SA')}</p>
+              </div>
+            </div>
+            
+            <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 15px;">
+              <div style="background: #e6f7fb; padding: 12px; border-radius: 8px; text-align: center; border: 2px solid #208CAA;">
+                <p style="font-size: 11px; color: #003944; margin: 0; font-family: 'Cairo', sans-serif;">اجمالي الطلاب</p>
+                <p style="font-size: 24px; color: #208CAA; font-weight: bold; margin: 5px 0; font-family: 'Cairo', sans-serif;">${analysis.stats.total}</p>
+              </div>
+              <div style="background: #e6f7fb; padding: 12px; border-radius: 8px; text-align: center; border: 2px solid #1673A4;">
+                <p style="font-size: 11px; color: #003944; margin: 0; font-family: 'Cairo', sans-serif;">المتوسط العام</p>
+                <p style="font-size: 24px; color: #1673A4; font-weight: bold; margin: 5px 0; font-family: 'Cairo', sans-serif;">${analysis.stats.average}</p>
+              </div>
+              <div style="background: #fef9ed; padding: 12px; border-radius: 8px; text-align: center; border: 2px solid #C99C33;">
+                <p style="font-size: 11px; color: #92400e; margin: 0; font-family: 'Cairo', sans-serif;">اعلى درجة</p>
+                <p style="font-size: 24px; color: #C99C33; font-weight: bold; margin: 5px 0; font-family: 'Cairo', sans-serif;">${analysis.stats.max}</p>
+              </div>
+              <div style="background: #fee2e2; padding: 12px; border-radius: 8px; text-align: center; border: 2px solid #ef4444;">
+                <p style="font-size: 11px; color: #991b1b; margin: 0; font-family: 'Cairo', sans-serif;">اقل درجة</p>
+                <p style="font-size: 24px; color: #dc2626; font-weight: bold; margin: 5px 0; font-family: 'Cairo', sans-serif;">${analysis.stats.min}</p>
+              </div>
+            </div>
+            
+            <div style="background: white; padding: 15px; border-radius: 8px; margin-bottom: 15px; border: 2px solid #cbd5e1;">
+              <h3 style="font-size: 16px; color: #334155; margin-bottom: 12px; text-align: center; font-weight: bold; font-family: 'Cairo', sans-serif;">الرسم البياني لتوزيع التقديرات</h3>
+              
+              <div style="display: flex; flex-direction: column; gap: 8px;">
+                <div>
+                  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+                    <span style="font-size: 11px; color: #333; font-weight: bold; font-family: 'Cairo', sans-serif;">ممتاز (90-100)</span>
+                    <span style="font-size: 12px; color: #208CAA; font-weight: bold; font-family: 'Cairo', sans-serif;">${analysis.stats.excellentCount} (${excellentPercent.toFixed(1)}%)</span>
+                  </div>
+                  <div style="width: 100%; height: 22px; background: #f1f5f9; border-radius: 6px; overflow: hidden;">
+                    <div style="width: ${excellentPercent}%; height: 100%; background: linear-gradient(90deg, #208CAA 0%, #1673A4 100%); display: flex; align-items: center; justify-content: center;">
+                      <span style="color: white; font-weight: bold; font-size: 11px; font-family: 'Cairo', sans-serif;">${excellentPercent > 8 ? excellentPercent.toFixed(1) + '%' : ''}</span>
+                    </div>
+                  </div>
+                </div>
+                
+                <div>
+                  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+                    <span style="font-size: 11px; color: #333; font-weight: bold; font-family: 'Cairo', sans-serif;">جيد جدا (80-89)</span>
+                    <span style="font-size: 12px; color: #2BADDF; font-weight: bold; font-family: 'Cairo', sans-serif;">${analysis.stats.veryGoodCount} (${veryGoodPercent.toFixed(1)}%)</span>
+                  </div>
+                  <div style="width: 100%; height: 22px; background: #f1f5f9; border-radius: 6px; overflow: hidden;">
+                    <div style="width: ${veryGoodPercent}%; height: 100%; background: linear-gradient(90deg, #2BADDF 0%, #1673A4 100%); display: flex; align-items: center; justify-content: center;">
+                      <span style="color: white; font-weight: bold; font-size: 11px; font-family: 'Cairo', sans-serif;">${veryGoodPercent > 8 ? veryGoodPercent.toFixed(1) + '%' : ''}</span>
+                    </div>
+                  </div>
+                </div>
+                
+                <div>
+                  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+                    <span style="font-size: 11px; color: #333; font-weight: bold; font-family: 'Cairo', sans-serif;">جيد (70-79)</span>
+                    <span style="font-size: 12px; color: #06b6d4; font-weight: bold; font-family: 'Cairo', sans-serif;">${analysis.stats.goodCount} (${goodPercent.toFixed(1)}%)</span>
+                  </div>
+                  <div style="width: 100%; height: 22px; background: #f1f5f9; border-radius: 6px; overflow: hidden;">
+                    <div style="width: ${goodPercent}%; height: 100%; background: linear-gradient(90deg, #06b6d4 0%, #0891b2 100%); display: flex; align-items: center; justify-content: center;">
+                      <span style="color: white; font-weight: bold; font-size: 11px; font-family: 'Cairo', sans-serif;">${goodPercent > 8 ? goodPercent.toFixed(1) + '%' : ''}</span>
+                    </div>
+                  </div>
+                </div>
+                
+                <div>
+                  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+                    <span style="font-size: 11px; color: #333; font-weight: bold; font-family: 'Cairo', sans-serif;">مقبول (60-69)</span>
+                    <span style="font-size: 12px; color: #C99C33; font-weight: bold; font-family: 'Cairo', sans-serif;">${analysis.stats.passCount} (${passPercent.toFixed(1)}%)</span>
+                  </div>
+                  <div style="width: 100%; height: 22px; background: #f1f5f9; border-radius: 6px; overflow: hidden;">
+                    <div style="width: ${passPercent}%; height: 100%; background: linear-gradient(90deg, #C99C33 0%, #b8892e 100%); display: flex; align-items: center; justify-content: center;">
+                      <span style="color: white; font-weight: bold; font-size: 11px; font-family: 'Cairo', sans-serif;">${passPercent > 8 ? passPercent.toFixed(1) + '%' : ''}</span>
+                    </div>
+                  </div>
+                </div>
+                
+                <div>
+                  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+                    <span style="font-size: 11px; color: #333; font-weight: bold; font-family: 'Cairo', sans-serif;">راسب (اقل من 60)</span>
+                    <span style="font-size: 12px; color: #dc2626; font-weight: bold; font-family: 'Cairo', sans-serif;">${analysis.stats.failCount} (${failPercent.toFixed(1)}%)</span>
+                  </div>
+                  <div style="width: 100%; height: 22px; background: #f1f5f9; border-radius: 6px; overflow: hidden;">
+                    <div style="width: ${failPercent}%; height: 100%; background: linear-gradient(90deg, #ef4444 0%, #dc2626 100%); display: flex; align-items: center; justify-content: center;">
+                      <span style="color: white; font-weight: bold; font-size: 11px; font-family: 'Cairo', sans-serif;">${failPercent > 8 ? failPercent.toFixed(1) + '%' : ''}</span>
+                    </div>
+                  </div>
+                </div>
+                
+                <div>
+                  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+                    <span style="font-size: 11px; color: #333; font-weight: bold; font-family: 'Cairo', sans-serif;">غائب</span>
+                    <span style="font-size: 12px; color: #64748b; font-weight: bold; font-family: 'Cairo', sans-serif;">${analysis.stats.absentCount} (${absentPercent.toFixed(1)}%)</span>
+                  </div>
+                  <div style="width: 100%; height: 22px; background: #f1f5f9; border-radius: 6px; overflow: hidden;">
+                    <div style="width: ${absentPercent}%; height: 100%; background: linear-gradient(90deg, #94a3b8 0%, #64748b 100%); display: flex; align-items: center; justify-content: center;">
+                      <span style="color: white; font-weight: bold; font-size: 11px; font-family: 'Cairo', sans-serif;">${absentPercent > 8 ? absentPercent.toFixed(1) + '%' : ''}</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            
+            <div style="background: #f8fafc; padding: 15px; border-radius: 8px; border: 2px solid #cbd5e1;">
+              <h3 style="font-size: 16px; color: #334155; margin-bottom: 12px; text-align: center; font-weight: bold; font-family: 'Cairo', sans-serif;">ملخص التقديرات</h3>
+              <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;">
+                <div style="display: flex; justify-content: space-between; align-items: center; padding: 8px; background: white; border-radius: 6px; border-right: 3px solid #208CAA;">
+                  <span style="font-size: 12px; color: #333; font-family: 'Cairo', sans-serif;">ممتاز</span>
+                  <span style="font-size: 14px; color: #208CAA; font-weight: bold; font-family: 'Cairo', sans-serif;">${analysis.stats.excellentCount}</span>
+                </div>
+                <div style="display: flex; justify-content: space-between; align-items: center; padding: 8px; background: white; border-radius: 6px; border-right: 3px solid #2BADDF;">
+                  <span style="font-size: 12px; color: #333; font-family: 'Cairo', sans-serif;">جيد جدا</span>
+                  <span style="font-size: 14px; color: #2BADDF; font-weight: bold; font-family: 'Cairo', sans-serif;">${analysis.stats.veryGoodCount}</span>
+                </div>
+                <div style="display: flex; justify-content: space-between; align-items: center; padding: 8px; background: white; border-radius: 6px; border-right: 3px solid #06b6d4;">
+                  <span style="font-size: 12px; color: #333; font-family: 'Cairo', sans-serif;">جيد</span>
+                  <span style="font-size: 14px; color: #0891b2; font-weight: bold; font-family: 'Cairo', sans-serif;">${analysis.stats.goodCount}</span>
+                </div>
+                <div style="display: flex; justify-content: space-between; align-items: center; padding: 8px; background: white; border-radius: 6px; border-right: 3px solid #C99C33;">
+                  <span style="font-size: 12px; color: #333; font-family: 'Cairo', sans-serif;">مقبول</span>
+                  <span style="font-size: 14px; color: #C99C33; font-weight: bold; font-family: 'Cairo', sans-serif;">${analysis.stats.passCount}</span>
+                </div>
+                <div style="display: flex; justify-content: space-between; align-items: center; padding: 8px; background: white; border-radius: 6px; border-right: 3px solid #ef4444;">
+                  <span style="font-size: 12px; color: #333; font-family: 'Cairo', sans-serif;">راسب</span>
+                  <span style="font-size: 14px; color: #dc2626; font-weight: bold; font-family: 'Cairo', sans-serif;">${analysis.stats.failCount}</span>
+                </div>
+                <div style="display: flex; justify-content: space-between; align-items: center; padding: 8px; background: white; border-radius: 6px; border-right: 3px solid #94a3b8;">
+                  <span style="font-size: 12px; color: #333; font-family: 'Cairo', sans-serif;">غائب</span>
+                  <span style="font-size: 14px; color: #64748b; font-weight: bold; font-family: 'Cairo', sans-serif;">${analysis.stats.absentCount}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function createDetailedReportPages(analysis, formData) {
+      let pages = '';
+      const studentsPerPage = 25;
+      const totalPages = Math.ceil(analysis.students.length / studentsPerPage);
+      
+      for (let pageNum = 0; pageNum < totalPages; pageNum++) {
+        const startIdx = pageNum * studentsPerPage;
+        const endIdx = Math.min(startIdx + studentsPerPage, analysis.students.length);
+        const pageStudents = analysis.students.slice(startIdx, endIdx);
+        
+        pages += `
+          <div class="print-page">
+            <div style="text-align: center; margin-bottom: 20px; padding-bottom: 15px; border-bottom: 2px solid #208CAA;">
+              <p style="font-size: 14px; color: #333; font-weight: bold; margin: 3px 0; font-family: 'Cairo', sans-serif;">المملكة العربية السعودية</p>
+              <p style="font-size: 12px; color: #333; margin: 3px 0; font-family: 'Cairo', sans-serif;">وزارة التعليم</p>
+              <p style="font-size: 12px; color: #333; margin: 3px 0; font-family: 'Cairo', sans-serif;">ادارة التعليم بـ ${formData.eduAdmin || '.................'}</p>
+              <p style="font-size: 12px; color: #208CAA; font-weight: bold; margin: 3px 0; font-family: 'Cairo', sans-serif;">${formData.schoolName || '.................'}</p>
+            </div>
+            <div style="border: 2px solid #208CAA; padding: 30px; border-radius: 10px;">
+              <div style="text-align: center; margin-bottom: 25px; background: linear-gradient(135deg, #208CAA 0%, #1673A4 100%); padding: 15px; border-radius: 10px; color: white;">
+                <h1 style="font-size: 28px; font-weight: bold; margin: 0; font-family: 'Cairo', sans-serif;">التقرير المفصل للطلاب</h1>
+                <p style="font-size: 14px; margin: 5px 0; font-family: 'Cairo', sans-serif;">صفحة ${pageNum + 1} من ${totalPages}</p>
+              </div>
+              
+              <div style="background: #e6f7fb; padding: 15px; border-radius: 8px; margin-bottom: 20px;">
+                <p style="font-size: 14px; color: #333; margin: 5px 0; font-family: 'Cairo', sans-serif;"><strong>الدرجة النهائية:</strong> من ${formData.maxGrade}</p>
+                <p style="font-size: 14px; color: #333; margin: 5px 0; font-family: 'Cairo', sans-serif;"><strong>التاريخ:</strong> ${new Date().toLocaleDateString('ar-SA')}</p>
+              </div>
+              
+              <table style="width: 100%; border-collapse: collapse;">
+                <thead>
+                  <tr style="background: #208CAA; color: white;">
+                    <th style="padding: 12px; text-align: center; border: 1px solid #1673A4; font-size: 16px; font-family: 'Cairo', sans-serif;">#</th>
+                    <th style="padding: 12px; text-align: right; border: 1px solid #1673A4; font-size: 16px; font-family: 'Cairo', sans-serif;">اسم الطالب</th>
+                    <th style="padding: 12px; text-align: center; border: 1px solid #1673A4; font-size: 16px; font-family: 'Cairo', sans-serif;">الدرجة</th>
+                    <th style="padding: 12px; text-align: center; border: 1px solid #1673A4; font-size: 16px; font-family: 'Cairo', sans-serif;">التقدير</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${pageStudents.map((student, idx) => {
+                    const globalIdx = startIdx + idx + 1;
+                    let grade = '';
+                    let gradeColor = '';
+                    
+                    const maxGrade = formData.maxGrade || 100;
+                    const percentage = (student.grade / maxGrade) * 100;
+                    
+                    if (student.grade === 0) {
+                      grade = 'غائب';
+                      gradeColor = '#94a3b8';
+                    } else if (percentage >= 90) {
+                      grade = 'ممتاز';
+                      gradeColor = '#208CAA';
+                    } else if (percentage >= 80) {
+                      grade = 'جيد جدا';
+                      gradeColor = '#2BADDF';
+                    } else if (percentage >= 70) {
+                      grade = 'جيد';
+                      gradeColor = '#06b6d4';
+                    } else if (percentage >= 60) {
+                      grade = 'مقبول';
+                      gradeColor = '#C99C33';
+                    } else {
+                      grade = 'راسب';
+                      gradeColor = '#ef4444';
+                    }
+                    
+                    return `
+                      <tr style="background: ${idx % 2 === 0 ? '#f8fafc' : 'white'};">
+                        <td style="padding: 10px; text-align: center; border: 1px solid #e2e8f0; font-size: 14px; font-family: 'Cairo', sans-serif;">${globalIdx}</td>
+                        <td style="padding: 10px; text-align: right; border: 1px solid #e2e8f0; font-size: 14px; font-family: 'Cairo', sans-serif;">${student.name}</td>
+                        <td style="padding: 10px; text-align: center; border: 1px solid #e2e8f0; font-size: 16px; font-weight: bold; color: ${gradeColor}; font-family: 'Cairo', sans-serif;">${student.grade}</td>
+                        <td style="padding: 10px; text-align: center; border: 1px solid #e2e8f0; font-size: 14px; color: ${gradeColor}; font-weight: bold; font-family: 'Cairo', sans-serif;">${grade}</td>
+                      </tr>
+                    `;
+                  }).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        `;
+      }
+      
+      return pages;
+    }
+
+    function openPrintPreview(htmlContent, title) {
+      try {
+        const printWindow = window.open('', '_blank', 'width=1200,height=800,scrollbars=yes,resizable=yes');
+        
+        if (!printWindow || printWindow.closed || typeof printWindow.closed === 'undefined') {
+          return false;
+        }
+        
+        const fullHtml = `
+          <!DOCTYPE html>
+          <html lang="ar" dir="rtl">
+          <head>
+            <meta charset="UTF-8">
+            <title>${title}</title>
+            <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+            <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+            <style>
+              * {
+                margin: 0;
+                padding: 0;
+                box-sizing: border-box;
+                font-family: 'Cairo', 'Tajawal', 'Segoe UI', Tahoma, Arial, sans-serif !important;
+              }
+              
+              body {
+                background: #f1f5f9;
+                padding: 0;
+                margin: 0;
+              }
+              
+              .no-print {
+                position: fixed;
+                top: 0;
+                left: 0;
+                right: 0;
+                background: #003944;
+                padding: 15px;
+                text-align: center;
+                z-index: 1000;
+                box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+              }
+              
+              .no-print button {
+                background: #208CAA;
+                color: white;
+                border: none;
+                padding: 12px 30px;
+                border-radius: 8px;
+                font-size: 16px;
+                font-weight: bold;
+                cursor: pointer;
+                margin: 0 10px;
+              }
+              
+              .no-print button:hover {
+                background: #1673A4;
+              }
+              
+              .no-print button.close-btn {
+                background: #C99C33;
+              }
+              
+              .no-print button.close-btn:hover {
+                background: #b8892e;
+              }
+              
+              .print-preview-container {
+                padding-top: 80px;
+                min-height: 100%;
+              }
+              
+              @media print {
+                body {
+                  margin: 0;
+                  padding: 0;
+                  background: white;
+                }
+                
+                .print-page {
+                  page-break-after: always;
+                  width: 210mm;
+                  min-height: 297mm;
+                  padding: 20mm;
+                  margin: 0;
+                  background: white;
+                  box-sizing: border-box;
+                }
+                
+                .print-page:last-child {
+                  page-break-after: auto;
+                }
+                
+                .no-print {
+                  display: none !important;
+                }
+                
+                .print-preview-container {
+                  padding-top: 0;
+                }
+                
+                @page {
+                  size: A4;
+                  margin: 0;
+                }
+              }
+              
+              @media screen {
+                .print-page {
+                  width: 210mm;
+                  min-height: 297mm;
+                  padding: 20mm;
+                  margin: 20px auto;
+                  background: white;
+                  box-shadow: 0 0 10px rgba(0,0,0,0.3);
+                  box-sizing: border-box;
+                }
+              }
+/* تنسيقات الفوتر الجديد */
+.main-footer {
+    background-color: var(--secondary); /* نفس لون الهيدر الغامق */
+    color: white;
+    padding: 15px 30px;
+    margin-top: 50px;
+    border-top: 5px solid var(--accent); /* خط ذهبي من الأعلى */
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.95rem;
+    box-shadow: 0 -5px 20px rgba(0,0,0,0.1);
+}
+
+.footer-rights {
+    font-weight: bold;
+    opacity: 0.9;
+}
+
+.footer-link {
+    background-color: var(--white);
+    color: var(--secondary);
+    text-decoration: none;
+    padding: 8px 20px;
+    border-radius: 25px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 800;
+    transition: all 0.3s ease;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+}
+
+.footer-link:hover {
+    transform: translateY(-3px);
+    background-color: var(--accent); /* يتغير للون الذهبي عند التحويم */
+    color: white;
+}
+
+/* إخفاء الفوتر عند الطباعة */
+@media print {
+    .main-footer { display: none !important; }
+}
+
+/* تحسين العرض للجوال */
+@media (max-width: 600px) {
+    .main-footer { flex-direction: column; gap: 15px; text-align: center; }
+}
+            </style>
+          </head>
+          <body>
+            <div class="no-print">
+              <button onclick="window.print()">طباعة الصفحات</button>
+              <button class="close-btn" onclick="window.close()">اغلاق</button>
+            </div>
+            <div class="print-preview-container">
+              ${htmlContent}
+            </div>
+          </body>
+          </html>
+        `;
+        
+        printWindow.document.open();
+        printWindow.document.write(fullHtml);
+        printWindow.document.close();
+        printWindow.focus();
+        
+        return true;
+      } catch (error) {
+        console.error('Error opening print window:', error);
+        return false;
+      }
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+      cachedElements.bodyWrapper = document.getElementById("app-wrapper");
+      cachedElements.mainTitle = document.getElementById("main-title");
+      cachedElements.mainSubtitle = document.getElementById("main-subtitle");
+      cachedElements.uploadTitle = document.getElementById("upload-title");
+      cachedElements.personalTitle = document.getElementById("personal-title");
+      cachedElements.uploadHint = document.getElementById("upload-hint");
+      cachedElements.cardPanels = Array.from(document.querySelectorAll(".panel-card"));
+      cachedElements.primaryButtons = Array.from(document.querySelectorAll(".btn-primary"));
+      cachedElements.secondaryButtons = Array.from(document.querySelectorAll(".btn-secondary"));
+      cachedElements.labels = Array.from(document.querySelectorAll(".field-label"));
+      cachedElements.sectionHeaders = Array.from(document.querySelectorAll(".section-header"));
+
+      const dropZone = document.getElementById("drop-zone");
+      const fileInput = document.getElementById("excel-input");
+      const fileNameSpan = document.getElementById("file-name");
+      const fileStatus = document.getElementById("file-status");
+      const analysisSection = document.getElementById("analysis-section");
+      const statsContainer = document.getElementById("stats-container");
+
+      async function handleFile(file) {
+        if (!file) return;
+        
+        fileNameSpan.textContent = file.name;
+        fileStatus.textContent = "جاري تحليل الملف...";
+        fileStatus.className = "text-xs text-yellow-300 mt-2";
+        
+        try {
+          const analysis = await analyzeExcelFile(file);
+          excelData = file;
+          
+          const maxGrade = parseFloat(document.getElementById('max-grade').value) || 100;
+          
+          const excellent = [];
+          const veryGood = [];
+          const good = [];
+          const pass = [];
+          const fail = [];
+          const absent = [];
+          const needHelp = [];
+          
+          analysis.students.forEach(student => {
+            if (student.grade === 0) {
+              absent.push(student);
+              return;
+            }
+            
+            const percentage = (student.grade / maxGrade) * 100;
+            
+            if (percentage >= 90) {
+              excellent.push(student);
+            } else if (percentage >= 80) {
+              veryGood.push(student);
+            } else if (percentage >= 70) {
+              good.push(student);
+            } else if (percentage >= 60) {
+              pass.push(student);
+            } else {
+              fail.push(student);
+            }
+            
+            if (percentage < 60 && percentage > 0) {
+              needHelp.push(student);
+            }
+          });
+          
+          const grades = analysis.students.map(s => s.grade);
+          const total = analysis.students.length;
+          const sum = grades.reduce((a, b) => a + b, 0);
+          const average = total > 0 ? sum / total : 0;
+          const max = Math.max(...grades, 0);
+          const min = Math.min(...grades, 100);
+          
+          analysisResults = {
+            students: analysis.students,
+            stats: {
+              total: total,
+              average: average.toFixed(2),
+              max: max,
+              min: min,
+              excellentCount: excellent.length,
+              veryGoodCount: veryGood.length,
+              goodCount: good.length,
+              passCount: pass.length,
+              failCount: fail.length,
+              absentCount: absent.length
+            },
+            categories: {
+              excellent: excellent,
+              veryGood: veryGood,
+              good: good,
+              pass: pass,
+              fail: fail,
+              absent: absent,
+              needHelp: needHelp
+            },
+            maxGrade: maxGrade
+          };
+          
+          fileStatus.textContent = `تم تحليل الملف بنجاح! تم العثور على ${total} طالب.`;
+          fileStatus.className = "text-xs text-emerald-300 mt-2";
+          
+          displayAnalysis(analysisResults);
+          analysisSection.classList.remove('hidden');
+          
+          document.getElementById('excellent-count').textContent = `${analysisResults.categories.excellent.length} طالب`;
+          document.getElementById('needhelp-count').textContent = `${analysisResults.categories.needHelp.length} طالب`;
+          document.getElementById('absent-count').textContent = `${analysisResults.categories.absent.length} طالب`;
+          
+        } catch (error) {
+          fileStatus.textContent = "خطا في قراءة الملف. تاكد من ان الملف يحتوي على اعمدة الاسماء والدرجات.";
+          fileStatus.className = "text-xs text-rose-300 mt-2";
+          console.error("Error analyzing file:", error);
+        }
+      }
+
+      function displayAnalysis(analysis) {
+        const stats = analysis.stats;
+        statsContainer.innerHTML = `
+          <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+            <div class="bg-slate-900/60 rounded-xl p-3 border border-slate-700">
+              <p class="text-xs text-slate-400 mb-1">اجمالي الطلاب</p>
+              <p class="text-2xl font-bold text-emerald-400">${stats.total}</p>
+            </div>
+            <div class="bg-slate-900/60 rounded-xl p-3 border border-slate-700">
+              <p class="text-xs text-slate-400 mb-1">المتوسط العام</p>
+              <p class="text-2xl font-bold text-sky-400">${stats.average}</p>
+            </div>
+            <div class="bg-slate-900/60 rounded-xl p-3 border border-slate-700">
+              <p class="text-xs text-slate-400 mb-1">اعلى درجة</p>
+              <p class="text-2xl font-bold text-amber-400">${stats.max}</p>
+            </div>
+            <div class="bg-slate-900/60 rounded-xl p-3 border border-slate-700">
+              <p class="text-xs text-slate-400 mb-1">اقل درجة</p>
+              <p class="text-2xl font-bold text-rose-400">${stats.min}</p>
+            </div>
+          </div>
+          
+          <div class="mt-4 bg-slate-900/60 rounded-xl p-4 border border-slate-700">
+            <h3 class="text-sm font-semibold text-slate-100 mb-3">توزيع التقديرات</h3>
+            <div class="space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-xs text-slate-300">ممتاز (90-100)</span>
+                <span class="text-sm font-semibold text-emerald-400">${stats.excellentCount} طالب</span>
+              </div>
+              <div class="flex items-center justify-between">
+                <span class="text-xs text-slate-300">جيد جدا (80-89)</span>
+                <span class="text-sm font-semibold text-sky-400">${stats.veryGoodCount} طالب</span>
+              </div>
+              <div class="flex items-center justify-between">
+                <span class="text-xs text-slate-300">جيد (70-79)</span>
+                <span class="text-sm font-semibold text-blue-400">${stats.goodCount} طالب</span>
+              </div>
+              <div class="flex items-center justify-between">
+                <span class="text-xs text-slate-300">مقبول (60-69)</span>
+                <span class="text-sm font-semibold text-amber-400">${stats.passCount} طالب</span>
+              </div>
+              <div class="flex items-center justify-between">
+                <span class="text-xs text-slate-300">راسب (اقل من 60)</span>
+                <span class="text-sm font-semibold text-rose-400">${stats.failCount} طالب</span>
+              </div>
+              <div class="flex items-center justify-between">
+                <span class="text-xs text-slate-300">غائب</span>
+                <span class="text-sm font-semibold text-slate-400">${stats.absentCount} طالب</span>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      dropZone.addEventListener("click", () => fileInput.click());
+
+      dropZone.addEventListener("dragover", (e) => {
+        e.preventDefault();
+        dropZone.classList.add("border-emerald-400", "bg-slate-800/40");
+      });
+
+      dropZone.addEventListener("dragleave", (e) => {
+        e.preventDefault();
+        dropZone.classList.remove("border-emerald-400", "bg-slate-800/40");
+      });
+
+      dropZone.addEventListener("drop", (e) => {
+        e.preventDefault();
+        dropZone.classList.remove("border-emerald-400", "bg-slate-800/40");
+        const file = e.dataTransfer.files[0];
+        handleFile(file);
+      });
+
+      fileInput.addEventListener("change", (e) => {
+        const file = e.target.files[0];
+        handleFile(file);
+      });
+
+      document.getElementById('max-grade').addEventListener('change', () => {
+        if (excelData && analysisResults) {
+          handleFile(excelData);
+        }
+      });
+
+      const subjectInput = document.getElementById("subject-input");
+      const gradeInput = document.getElementById("grade-input");
+      const sectionInput = document.getElementById("section-input");
+      const addComboBtn = document.getElementById("add-combo");
+      const clearComboBtn = document.getElementById("clear-combos");
+      const comboList = document.getElementById("combo-list");
+
+      let combos = [];
+
+      function renderCombos() {
+        comboList.innerHTML = "";
+        if (combos.length === 0) {
+          const empty = document.createElement("p");
+          empty.className = "text-slate-400 text-sm";
+          empty.textContent = "لم يتم اضافة مواد وصفوف بعد.";
+          comboList.appendChild(empty);
+          return;
+        }
+        combos.forEach((c, idx) => {
+          const row = document.createElement("div");
+          row.className = "flex items-center justify-between gap-4 rounded-lg bg-slate-800/60 px-4 py-2";
+
+          const text = document.createElement("p");
+          text.className = "text-slate-100 text-sm";
+          text.textContent = `المادة: ${c.subject} - الصف: ${c.grade}` + (c.section ? ` - الفصل: ${c.section}` : " - بدون فصل محدد");
+
+          const removeBtn = document.createElement("button");
+          removeBtn.type = "button";
+          removeBtn.className = "text-xs px-3 py-1 rounded-full border border-rose-400 text-rose-300 hover:bg-rose-500/10 focus:outline-none focus:ring-2 focus:ring-rose-400";
+          removeBtn.textContent = "ازالة";
+          removeBtn.addEventListener("click", () => {
+            combos = combos.filter((_, i) => i !== idx);
+            renderCombos();
+          });
+
+          row.appendChild(text);
+          row.appendChild(removeBtn);
+          comboList.appendChild(row);
+        });
+      }
+
+      addComboBtn.addEventListener("click", () => {
+        const subject = subjectInput.value.trim();
+        const grade = gradeInput.value.trim();
+        const section = sectionInput.value.trim();
+
+        const errorBox = document.getElementById("combo-error");
+        errorBox.textContent = "";
+
+        if (!subject || !grade) {
+          errorBox.textContent = "الرجاء ادخال المادة والصف اولا.";
+          return;
+        }
+
+        combos.push({
+          subject: subject,
+          grade: grade,
+          section: section || "بدون فصل محدد"
+        });
+        
+        subjectInput.value = "";
+        gradeInput.value = "";
+        sectionInput.value = "";
+        
+        renderCombos();
+      });
+
+      clearComboBtn.addEventListener("click", () => {
+        combos = [];
+        renderCombos();
+      });
+
+      renderCombos();
+
+      function getFormData() {
+        return {
+          ministry: document.getElementById('ministry').value || 'وزارة التعليم',
+          eduAdmin: document.getElementById('edu-admin').value || 'ادارة التعليم',
+          schoolName: document.getElementById('school-name').value || 'المدرسة',
+          teacherName: document.getElementById('teacher-name').value || 'المعلم',
+          principalName: document.getElementById('principal-name').value || 'المدير',
+          analysisType: document.getElementById('analysis-type').value,
+          maxGrade: parseFloat(document.getElementById('max-grade').value) || 100,
+          subjects: combos
+        };
+      }
+
+      function showMessage(msgId, text, isError = false) {
+        const msg = document.getElementById(msgId);
+        msg.textContent = text;
+        msg.className = `text-xs mt-2 transition-opacity duration-300 ${isError ? 'text-rose-300' : 'text-emerald-300'}`;
+        msg.classList.remove("opacity-0");
+        msg.classList.add("opacity-100");
+        setTimeout(() => {
+          msg.classList.add("opacity-0");
+          msg.classList.remove("opacity-100");
+        }, 3000);
+      }
+
+      const btnPrintExcellent = document.getElementById('btn-print-excellent');
+      if (btnPrintExcellent) {
+        btnPrintExcellent.addEventListener('click', () => {
+          if (!analysisResults) {
+            showMessage('msg-print-excellent', 'الرجاء رفع ملف اكسل اولا!', true);
+            return;
+          }
+          
+          const excellent = analysisResults.categories.excellent;
+          
+          if (excellent.length === 0) {
+            showMessage('msg-print-excellent', 'لا يوجد طلاب متفوقين (درجة 90% فاكثر)', true);
+            return;
+          }
+
+          const formData = getFormData();
+          const subject = combos.length > 0 ? combos[0].subject : 'المادة';
+          
+          let allPages = '';
+          excellent.forEach((student) => {
+            allPages += createCertificatePage(
+              student.name,
+              subject,
+              student.grade,
+              formData.teacherName,
+              formData.principalName,
+              formData.schoolName,
+              formData.maxGrade,
+              formData.ministry,
+              formData.eduAdmin
+            );
+          });
+          
+          const success = openPrintPreview(allPages, 'شهادات المتفوقين');
+          if (success) {
+            showMessage('msg-print-excellent', `تم فتح ${excellent.length} شهادة في نافذة جديدة!`);
+          } else {
+            showMessage('msg-print-excellent', 'تاكد من السماح بفتح النوافذ المنبثقة', true);
+          }
+        });
+      }
+
+      document.getElementById('btn-print-parents').addEventListener('click', () => {
+        if (!analysisResults) {
+          showMessage('msg-print-parents', 'الرجاء رفع ملف اكسل اولا!', true);
+          return;
+        }
+        
+        const formData = getFormData();
+        const needHelp = analysisResults.categories.needHelp;
+        
+        if (needHelp.length === 0) {
+          showMessage('msg-print-parents', 'لا يوجد طلاب يحتاجون لبرامج علاجية', true);
+          return;
+        }
+
+        const subject = combos.length > 0 ? combos[0].subject : 'المادة';
+        
+        let allPages = '';
+        needHelp.forEach((student) => {
+          allPages += createRemedialLetterPage(
+            student.name,
+            subject,
+            student.grade,
+            formData.teacherName,
+            formData.schoolName,
+            formData.ministry,
+            formData.eduAdmin
+          );
+        });
+        
+        const success = openPrintPreview(allPages, 'خطابات العلاج');
+        if (success) {
+          showMessage('msg-print-parents', `تم فتح ${needHelp.length} خطاب في نافذة جديدة!`);
+        } else {
+          showMessage('msg-print-parents', 'تاكد من السماح بفتح النوافذ المنبثقة', true);
+        }
+      });
+
+      const btnPrintAbsence = document.getElementById('btn-print-absence');
+      if (btnPrintAbsence) {
+        btnPrintAbsence.addEventListener('click', () => {
+          if (!analysisResults) {
+            showMessage('msg-print-absence', 'الرجاء رفع ملف اكسل اولا!', true);
+            return;
+          }
+          
+          const absent = analysisResults.categories.absent;
+          
+          if (absent.length === 0) {
+            showMessage('msg-print-absence', 'لا يوجد طلاب غائبين', true);
+            return;
+          }
+
+          const formData = getFormData();
+          const subject = combos.length > 0 ? combos[0].subject : 'المادة';
+          
+          let allPages = '';
+          absent.forEach((student) => {
+            allPages += createAbsencePage(
+              student.name,
+              subject,
+              formData.schoolName,
+              formData.ministry,
+              formData.eduAdmin
+            );
+          });
+          
+          const success = openPrintPreview(allPages, 'افادات الغياب');
+          if (success) {
+            showMessage('msg-print-absence', `تم فتح ${absent.length} افادة في نافذة جديدة!`);
+          } else {
+            showMessage('msg-print-absence', 'تاكد من السماح بفتح النوافذ المنبثقة', true);
+          }
+        });
+      }
+
+      document.getElementById('btn-print-summary').addEventListener('click', () => {
+        if (!analysisResults) {
+          showMessage('msg-print-summary', 'الرجاء رفع ملف اكسل اولا!', true);
+          return;
+        }
+        
+        const formData = getFormData();
+        const page = createStatisticalReportPage(analysisResults, formData);
+        
+        const success = openPrintPreview(page, 'التقرير الاحصائي');
+        if (success) {
+          showMessage('msg-print-summary', 'تم فتح التقرير الاحصائي في نافذة جديدة!');
+        } else {
+          showMessage('msg-print-summary', 'تاكد من السماح بفتح النوافذ المنبثقة', true);
+        }
+      });
+
+      document.getElementById('btn-print-detailed').addEventListener('click', () => {
+        if (!analysisResults) {
+          showMessage('msg-print-detailed', 'الرجاء رفع ملف اكسل اولا!', true);
+          return;
+        }
+        
+        const formData = getFormData();
+        const pages = createDetailedReportPages(analysisResults, formData);
+        
+        const success = openPrintPreview(pages, 'التقرير المفصل');
+        if (success) {
+          showMessage('msg-print-detailed', 'تم فتح التقرير المفصل في نافذة جديدة!');
+        } else {
+          showMessage('msg-print-detailed', 'تاكد من السماح بفتح النوافذ المنبثقة', true);
+        }
+      });
+
+      document.getElementById('btn-export-data').addEventListener('click', () => {
+        const exportData = {
+          ministry: document.getElementById('ministry').value,
+          eduAdmin: document.getElementById('edu-admin').value,
+          schoolName: document.getElementById('school-name').value,
+          teacherName: document.getElementById('teacher-name').value,
+          principalName: document.getElementById('principal-name').value,
+          analysisType: document.getElementById('analysis-type').value,
+          maxGrade: document.getElementById('max-grade').value,
+          subjects: combos,
+          exportDate: new Date().toISOString()
+        };
+        
+        const jsonString = JSON.stringify(exportData, null, 2);
+        const blob = new Blob([jsonString], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `بيانات-التقرير-${new Date().toLocaleDateString('ar-SA').replace(/\//g, '-')}.json`;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+        
+        const msgDiv = document.createElement('div');
+        msgDiv.className = 'fixed top-4 left-1/2 transform -translate-x-1/2 bg-emerald-500 text-white px-6 py-3 rounded-lg shadow-lg z-50';
+        msgDiv.textContent = '✅ تم تصدير البيانات بنجاح!';
+        document.body.appendChild(msgDiv);
+        setTimeout(() => {
+          msgDiv.remove();
+        }, 3000);
+      });
+
+      document.getElementById('btn-import-data').addEventListener('click', () => {
+        document.getElementById('import-file-input').click();
+      });
+
+      document.getElementById('import-file-input').addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        
+        const reader = new FileReader();
+        reader.onload = (event) => {
+          try {
+            const importedData = JSON.parse(event.target.result);
+            
+            if (importedData.ministry) document.getElementById('ministry').value = importedData.ministry;
+            if (importedData.eduAdmin) document.getElementById('edu-admin').value = importedData.eduAdmin;
+            if (importedData.schoolName) document.getElementById('school-name').value = importedData.schoolName;
+            if (importedData.teacherName) document.getElementById('teacher-name').value = importedData.teacherName;
+            if (importedData.principalName) document.getElementById('principal-name').value = importedData.principalName;
+            if (importedData.analysisType) document.getElementById('analysis-type').value = importedData.analysisType;
+            if (importedData.maxGrade) document.getElementById('max-grade').value = importedData.maxGrade;
+            
+            if (importedData.subjects && Array.isArray(importedData.subjects)) {
+              combos = importedData.subjects;
+              renderCombos();
+            }
+            
+            const msgDiv = document.createElement('div');
+            msgDiv.className = 'fixed top-4 left-1/2 transform -translate-x-1/2 bg-emerald-500 text-white px-6 py-3 rounded-lg shadow-lg z-50';
+            msgDiv.textContent = '✅ تم استيراد البيانات بنجاح!';
+            document.body.appendChild(msgDiv);
+            setTimeout(() => {
+              msgDiv.remove();
+            }, 3000);
+            
+          } catch (error) {
+            const msgDiv = document.createElement('div');
+            msgDiv.className = 'fixed top-4 left-1/2 transform -translate-x-1/2 bg-rose-500 text-white px-6 py-3 rounded-lg shadow-lg z-50';
+            msgDiv.textContent = '❌ خطأ في قراءة الملف!';
+            document.body.appendChild(msgDiv);
+            setTimeout(() => {
+              msgDiv.remove();
+            }, 3000);
+          }
+        };
+        reader.readAsText(file);
+        e.target.value = '';
+      });
+
+      setupElementSdk();
+    });
+  </script>
+  <style>@view-transition { navigation: auto; }</style>
+  <script src="/_sdk/data_sdk.js" type="text/javascript"></script>
+ </head>
+ <body class="h-full w-full">
+  <div id="app-wrapper" class="w-full h-full min-h-full" style="background-color: #003944; color: #ffffff;">
+   <header class="w-full border-b" style="border-color: rgba(32, 140, 170, 0.3);">
+    <div class="max-w-5xl mx-auto px-4 py-4 flex items-center justify-between gap-4">
+     <div class="flex items-center gap-3">
+      <div class="w-10 h-10 rounded-2xl flex items-center justify-center" style="background-color: rgba(32, 140, 170, 0.2); border: 1px solid #208CAA;"><span style="color: #208CAA;" class="text-xl font-semibold">📊</span>
+      </div>
+      <div>
+       <h1 id="main-title" class="font-bold text-xl">محلل ملفات الاكسل</h1>
+       <p id="main-subtitle" class="text-sm mt-0.5" style="color: rgba(255, 255, 255, 0.8);">ارفع ملف الاكسل لتحصل على تحليل شامل للبيانات وانشاء التقارير والشهادات</p>
+      </div>
+     </div>
+    </div>
+   </header>
+   <main class="w-full">
+    <div class="max-w-5xl mx-auto px-4 py-6 flex flex-col gap-6"><!-- 1. البيانات الشخصية للتقرير -->
+     <section class="panel-card rounded-2xl border p-4" style="border-color: rgba(32, 140, 170, 0.3); background-color: #1673A4;">
+      <div class="flex items-center justify-between mb-3">
+       <h2 id="personal-title" class="section-header text-base font-semibold" style="color: #ffffff;">البيانات الشخصية للتقرير</h2>
+       <div class="flex gap-2"><button id="btn-export-data" type="button" class="btn-secondary inline-flex items-center gap-1 rounded-full border px-3 py-1 text-xs font-semibold focus:outline-none focus:ring-2" style="background-color: transparent; border-color: #C99C33; color: #C99C33;"> <span>💾</span> <span>تصدير البيانات</span> </button> <button id="btn-import-data" type="button" class="btn-secondary inline-flex items-center gap-1 rounded-full border px-3 py-1 text-xs font-semibold focus:outline-none focus:ring-2" style="background-color: transparent; border-color: #C99C33; color: #C99C33;"> <span>📂</span> <span>استيراد البيانات</span> </button> <input id="import-file-input" type="file" accept=".json" class="hidden">
+       </div>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+       <div><label for="ministry" class="field-label block mb-1 text-xs" style="color: rgba(255, 255, 255, 0.8);">الوزارة</label> <input id="ministry" type="text" value="وزارة التعليم" class="w-full rounded-lg border px-3 py-2 text-sm focus:outline-none focus:ring-2" style="border-color: rgba(32, 140, 170, 0.5); background-color: rgba(0, 57, 68, 0.6); color: #ffffff;">
+       </div>
+       <div><label for="edu-admin" class="field-label block mb-1 text-xs" style="color: rgba(255, 255, 255, 0.8);">ادارة التعليم</label> <input id="edu-admin" type="text" class="w-full rounded-lg border px-3 py-2 text-sm focus:outline-none focus:ring-2" style="border-color: rgba(32, 140, 170, 0.5); background-color: rgba(0, 57, 68, 0.6); color: #ffffff;">
+       </div>
+       <div><label for="school-name" class="field-label block mb-1 text-xs" style="color: rgba(255, 255, 255, 0.8);">اسم المدرسة</label> <input id="school-name" type="text" class="w-full rounded-lg border px-3 py-2 text-sm focus:outline-none focus:ring-2" style="border-color: rgba(32, 140, 170, 0.5); background-color: rgba(0, 57, 68, 0.6); color: #ffffff;">
+       </div>
+       <div><label for="teacher-name" class="field-label block mb-1 text-xs" style="color: rgba(255, 255, 255, 0.8);">معلم المادة</label> <input id="teacher-name" type="text" class="w-full rounded-lg border px-3 py-2 text-sm focus:outline-none focus:ring-2" style="border-color: rgba(32, 140, 170, 0.5); background-color: rgba(0, 57, 68, 0.6); color: #ffffff;">
+       </div>
+       <div><label for="principal-name" class="field-label block mb-1 text-xs" style="color: rgba(255, 255, 255, 0.8);">مدير/ة المدرسة</label> <input id="principal-name" type="text" class="w-full rounded-lg border px-3 py-2 text-sm focus:outline-none focus:ring-2" style="border-color: rgba(32, 140, 170, 0.5); background-color: rgba(0, 57, 68, 0.6); color: #ffffff;">
+       </div>
+      </div>
+     </section><!-- 2. المواد والصفوف -->
+     <section class="panel-card rounded-2xl border p-4" style="border-color: rgba(32, 140, 170, 0.3); background-color: #1673A4;">
+      <h2 class="section-header text-base font-semibold mb-3" style="color: #ffffff;">المواد والصفوف</h2>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+       <div><label for="subject-input" class="field-label block mb-1 text-xs" style="color: rgba(255, 255, 255, 0.8);">المادة</label> <input id="subject-input" type="text" placeholder="مثال: اللغة العربية" class="w-full rounded-lg border px-3 py-2 text-sm focus:outline-none focus:ring-2" style="border-color: rgba(32, 140, 170, 0.5); background-color: rgba(0, 57, 68, 0.6); color: #ffffff;">
+       </div>
+       <div><label for="grade-input" class="field-label block mb-1 text-xs" style="color: rgba(255, 255, 255, 0.8);">الصف</label> <input id="grade-input" type="text" placeholder="مثال: الاول الابتدائي" class="w-full rounded-lg border px-3 py-2 text-sm focus:outline-none focus:ring-2" style="border-color: rgba(32, 140, 170, 0.5); background-color: rgba(0, 57, 68, 0.6); color: #ffffff;">
+       </div>
+       <div><label for="section-input" class="field-label block mb-1 text-xs" style="color: rgba(255, 255, 255, 0.8);">الفصل (اختياري)</label> <input id="section-input" type="text" placeholder="مثال: ا" class="w-full rounded-lg border px-3 py-2 text-sm focus:outline-none focus:ring-2" style="border-color: rgba(32, 140, 170, 0.5); background-color: rgba(0, 57, 68, 0.6); color: #ffffff;">
+       </div>
+      </div>
+      <div class="flex items-center gap-3 mt-3 flex-wrap"><button id="add-combo" type="button" class="btn-primary inline-flex items-center gap-1 rounded-full border px-4 py-1.5 text-xs font-semibold shadow-sm focus:outline-none focus:ring-2" style="background-color: #208CAA; border-color: #208CAA; color: #ffffff;"> <span>➕</span> <span>اضافة</span> </button> <button id="clear-combos" type="button" class="btn-secondary inline-flex items-center gap-1 rounded-full border px-4 py-1.5 text-xs font-semibold focus:outline-none focus:ring-2" style="background-color: transparent; border-color: #C99C33; color: #C99C33;"> <span>🗑️</span> <span>مسح الكل</span> </button>
+      </div>
+      <p id="combo-error" class="text-rose-300 text-xs mt-2"></p>
+      <div id="combo-list" class="mt-3 space-y-2">
+       <p class="text-slate-400 text-sm">لم يتم اضافة مواد وصفوف بعد.</p>
+      </div>
+     </section><!-- 3. نوع التحليل -->
+     <section class="panel-card rounded-2xl border p-4" style="border-color: rgba(32, 140, 170, 0.3); background-color: #1673A4;">
+      <h2 class="section-header text-base font-semibold mb-3" style="color: #ffffff;">نوع التحليل</h2>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+       <div><label class="field-label block mb-1 text-xs" for="analysis-type" style="color: rgba(255, 255, 255, 0.8);">نوع الاختبار</label> <select id="analysis-type" class="w-full rounded-lg border px-3 py-2 text-sm focus:outline-none focus:ring-2" style="border-color: rgba(32, 140, 170, 0.5); background-color: rgba(0, 57, 68, 0.6); color: #ffffff;"> <option value="اختبار تكويني">اختبار تكويني</option> <option value="اختبار نهائي">اختبار نهائي</option> <option value="اختبار فترة أولى">اختبار دوري</option> <option value="اختبار فترة ثانية">واجب منزلي</option> </select>
+       </div>
+       <div><label class="field-label block mb-1 text-xs" for="max-grade" style="color: rgba(255, 255, 255, 0.8);">الدرجة النهائية للاختبار</label> <select id="max-grade" class="w-full rounded-lg border px-3 py-2 text-sm focus:outline-none focus:ring-2" style="border-color: rgba(32, 140, 170, 0.5); background-color: rgba(0, 57, 68, 0.6); color: #ffffff;"> <option value="100">من 100</option> <option value="50">من 50</option> <option value="40">من 40</option> <option value="30">من 30</option> <option value="20">من 20</option> <option value="10">من 10</option> <option value="5">من 5</option> </select>
+       </div>
+      </div>
+     </section><!-- 4. ارفع ملف الاكسل -->
+     <section class="panel-card rounded-2xl border p-4" style="border-color: rgba(32, 140, 170, 0.3); background-color: #1673A4;">
+      <h2 id="upload-title" class="section-header text-base font-semibold mb-3" style="color: #ffffff;">ارفع ملف الاكسل</h2>
+      <div id="drop-zone" class="w-full border-2 border-dashed rounded-2xl px-4 py-6 flex flex-col items-center justify-center text-center cursor-pointer focus:outline-none focus:ring-2" style="border-color: rgba(32, 140, 170, 0.5); background-color: rgba(0, 57, 68, 0.6);" tabindex="0">
+       <p class="text-2xl mb-2">📊</p>
+       <p id="upload-hint" class="text-sm mb-1" style="color: #ffffff;">اسحب ملف الاكسل هنا او انقر للاختيار</p>
+       <p class="text-xs mb-3" style="color: rgba(255, 255, 255, 0.6);">يدعم ملفات Excel: .xlsx, .xls, .csv</p><button type="button" class="btn-primary rounded-full border px-4 py-1.5 text-xs font-semibold shadow-sm focus:outline-none focus:ring-2" style="background-color: #208CAA; border-color: #208CAA; color: #ffffff;"> اختر ملف الاكسل </button> <input id="excel-input" type="file" accept=".xlsx,.xls,.csv" class="hidden">
+      </div>
+      <div class="mt-3 space-y-1">
+       <p class="text-xs" style="color: rgba(255, 255, 255, 0.9);">الملف الحالي: <span id="file-name" class="font-semibold">لم يتم اختيار ملف بعد</span></p>
+       <p id="file-status" class="text-xs" style="color: rgba(255, 255, 255, 0.6);"></p>
+      </div>
+     </section><!-- 5. نتائج التحليل -->
+     <section id="analysis-section" class="panel-card rounded-2xl border p-4 hidden" style="border-color: rgba(32, 140, 170, 0.3); background-color: #1673A4;">
+      <h2 class="section-header text-base font-semibold mb-3" style="color: #ffffff;">📊 نتائج التحليل</h2>
+      <div id="stats-container"></div>
+     </section><!-- 6. خيارات الطباعة والتقارير -->
+     <section class="panel-card rounded-2xl border p-4" style="border-color: rgba(32, 140, 170, 0.3); background-color: #1673A4;">
+      <h2 class="section-header text-base font-semibold mb-3" style="color: #ffffff;">خيارات الطباعة والتقارير</h2>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+       <article class="rounded-xl border p-3 flex flex-col gap-2" style="border-color: rgba(32, 140, 170, 0.3); background-color: rgba(0, 57, 68, 0.4);">
+        <div class="flex items-center gap-2">
+         <div class="w-8 h-8 rounded-xl flex items-center justify-center" style="background-color: rgba(201, 156, 51, 0.2); border: 1px solid #C99C33;"><span class="text-lg">🏆</span>
+         </div>
+         <h3 class="text-sm font-semibold" style="color: #ffffff;">شهادات المتفوقين</h3>
+        </div>
+        <p class="text-xs" style="color: rgba(255, 255, 255, 0.7);">للطلاب الحاصلين على تقدير ممتاز</p>
+        <p id="excellent-count" class="text-xs" style="color: rgba(255, 255, 255, 0.6);">0 طالب</p>
+        <div class="mt-1"><button id="btn-print-excellent" type="button" class="btn-primary w-full rounded-full border px-3 py-1.5 text-xs font-semibold shadow-sm focus:outline-none focus:ring-2" style="background-color: #208CAA; border-color: #208CAA; color: #ffffff;"> عرض وطباعة الشهادات </button>
+         <p id="msg-print-excellent" class="text-xs mt-2 transition-opacity duration-300 opacity-0"></p>
+        </div>
+       </article>
+       <article class="rounded-xl border p-3 flex flex-col gap-2" style="border-color: rgba(32, 140, 170, 0.3); background-color: rgba(0, 57, 68, 0.4);">
+        <div class="flex items-center gap-2">
+         <div class="w-8 h-8 rounded-xl flex items-center justify-center" style="background-color: rgba(43, 173, 223, 0.2); border: 1px solid #2BADDF;"><span class="text-lg">📝</span>
+         </div>
+         <h3 class="text-sm font-semibold" style="color: #ffffff;">خطابات العلاج</h3>
+        </div>
+        <p class="text-xs" style="color: rgba(255, 255, 255, 0.7);">للطلاب المحتاجين لبرامج علاجية</p>
+        <p id="needhelp-count" class="text-xs" style="color: rgba(255, 255, 255, 0.6);">0 طالب</p>
+        <div class="mt-1"><button id="btn-print-parents" type="button" class="btn-primary w-full rounded-full border px-3 py-1.5 text-xs font-semibold shadow-sm focus:outline-none focus:ring-2" style="background-color: #208CAA; border-color: #208CAA; color: #ffffff;"> عرض وطباعة الخطابات </button>
+         <p id="msg-print-parents" class="text-xs mt-2 transition-opacity duration-300 opacity-0"></p>
+        </div>
+       </article>
+       <article class="rounded-xl border p-3 flex flex-col gap-2" style="border-color: rgba(32, 140, 170, 0.3); background-color: rgba(0, 57, 68, 0.4);">
+        <div class="flex items-center gap-2">
+         <div class="w-8 h-8 rounded-xl flex items-center justify-center" style="background-color: rgba(201, 156, 51, 0.2); border: 1px solid #C99C33;"><span class="text-lg">📄</span>
+         </div>
+         <h3 class="text-sm font-semibold" style="color: #ffffff;">افادات الغياب</h3>
+        </div>
+        <p class="text-xs" style="color: rgba(255, 255, 255, 0.7);">للطلاب الذين لم يختبروا</p>
+        <p id="absent-count" class="text-xs" style="color: rgba(255, 255, 255, 0.6);">0 طالب</p>
+        <div class="mt-1"><button id="btn-print-absence" type="button" class="btn-primary w-full rounded-full border px-3 py-1.5 text-xs font-semibold shadow-sm focus:outline-none focus:ring-2" style="background-color: #208CAA; border-color: #208CAA; color: #ffffff;"> عرض وطباعة الافادات </button>
+         <p id="msg-print-absence" class="text-xs mt-2 transition-opacity duration-300 opacity-0"></p>
+        </div>
+       </article>
+      </div>
+      <div class="flex flex-wrap gap-3 mb-3"><button id="btn-print-summary" type="button" class="btn-secondary rounded-full border px-4 py-1.5 text-xs font-semibold focus:outline-none focus:ring-2" style="background-color: transparent; border-color: #C99C33; color: #C99C33;"> 📊 عرض التقرير الاحصائي </button> <button id="btn-print-detailed" type="button" class="btn-secondary rounded-full border px-4 py-1.5 text-xs font-semibold focus:outline-none focus:ring-2" style="background-color: transparent; border-color: #C99C33; color: #C99C33;"> 📑 عرض التقرير المفصل </button>
+      </div>
+      <p id="msg-print-summary" class="text-xs mt-2 transition-opacity duration-300 opacity-0"></p>
+      <p id="msg-print-detailed" class="text-xs mt-2 transition-opacity duration-300 opacity-0"></p>
+     </section>
+    </div>
+   </main>
+  
+ <footer class="main-footer no-print">
+     <div class="footer-rights">
+        تصميم الأستاذ / عبدالله الشهري © 2025
+    </div>
+
+    <a href="element.html" class="footer-link" target="_blank">
+        <span>📊</span> نظام تحليل نتائج الطلاب
+    </a>
+</footer>
+  </div>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9a4b6071f455f911',t:'MTc2NDE4MDk4NS4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
